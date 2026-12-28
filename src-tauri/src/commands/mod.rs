@@ -184,8 +184,12 @@ pub fn initialize_shortcuts(app: AppHandle) -> Result<(), String> {
         return Ok(());
     }
 
-    // Initialize shortcuts
-    crate::shortcut::init_shortcuts(&app);
+    // Initialize shortcuts. Still waiting on Accessibility: leave them
+    // uninitialized so the call after the grant tries again.
+    if !crate::shortcut::init_shortcuts(&app) {
+        log::info!("Shortcuts wait for the Accessibility permission");
+        return Ok(());
+    }
 
     // Mark as initialized before reconciling the macOS Secure Input fallback.
     app.manage(ShortcutsInitialized);

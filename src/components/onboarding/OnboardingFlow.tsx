@@ -137,6 +137,17 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     };
   }, [preview]);
 
+  // Resuming past Permissions with a permission gone (reset, or revoked since
+  // the last launch): go back and ask once, or the shortcut and typing can't
+  // work. Continue there moves on as usual.
+  useEffect(() => {
+    if (preview || !permissions.checked || !permissions.needed) return;
+    const at = STEP_ORDER.indexOf(useOnboardingStore.getState().step);
+    if (at > STEP_ORDER.indexOf("permissions"))
+      store.set({ step: "permissions" });
+    // Once, when the first permission check is in.
+  }, [permissions.checked]);
+
   if (!permissions.checked) return null;
 
   const steps = STEP_ORDER.filter(

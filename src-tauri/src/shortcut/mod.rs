@@ -31,8 +31,10 @@ use crate::tray;
 
 // Note: Commands are accessed via shortcut::handy_keys:: in lib.rs
 
-/// Initialize shortcuts using the configured implementation
-pub fn init_shortcuts(app: &AppHandle) {
+/// Initialize shortcuts using the configured implementation. False when they
+/// have to wait for the Accessibility permission: nothing was registered and
+/// the caller should try again once it's granted.
+pub fn init_shortcuts(app: &AppHandle) -> bool {
     let user_settings = settings::load_or_create_app_settings(app);
 
     // Check which implementation to use
@@ -41,6 +43,15 @@ pub fn init_shortcuts(app: &AppHandle) {
             tauri_impl::init_shortcuts(app);
         }
         KeyboardImplementation::HandyKeys => {
+            // handy-keys can't start without Accessibility. That's expected
+            // during onboarding, or after the permission was reset: wait for
+            // it rather than falling back to Tauri for good, which would
+            // leave the onboarding shortcut recorder broken.
+            #[cfg(target_os = "macos")]
+            if !::handy_keys::check_accessibility() {
+                warn!("Accessibility not granted yet; shortcuts wait until it is");
+                return false;
+            }
             if let Err(e) = handy_keys::init_shortcuts(app) {
                 error!("Failed to initialize handy-keys shortcuts: {}", e);
                 // Fall back to Tauri implementation and persist this fallback
@@ -58,6 +69,7 @@ pub fn init_shortcuts(app: &AppHandle) {
             info!("Built-in keyboard shortcuts disabled; use CLI flags or signals");
         }
     }
+    true
 }
 
 /// Whether the recording lifecycle currently wants the cancel shortcut.
