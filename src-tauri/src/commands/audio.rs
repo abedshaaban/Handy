@@ -137,6 +137,28 @@ pub fn get_windows_microphone_permission_status() -> WindowsMicrophonePermission
 
 #[tauri::command]
 #[specta::specta]
+pub fn open_accessibility_privacy_settings() -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        use std::process::Command;
+        // On newer macOS this page is "System & App Protection Override";
+        // the Privacy_Accessibility anchor still leads there.
+        Command::new("open")
+            .arg("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
+            .spawn()
+            .map_err(|e| format!("Failed to open macOS accessibility settings: {}", e))?;
+        Ok(())
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    {
+        Err("Opening accessibility settings is only supported on macOS".to_string())
+    }
+}
+
+/// Open the system's microphone privacy settings.
+#[tauri::command]
+#[specta::specta]
 pub fn open_microphone_privacy_settings() -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {

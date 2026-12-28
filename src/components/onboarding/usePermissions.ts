@@ -220,6 +220,14 @@ export const usePermissions = (preview: boolean): Permissions => {
     if (preview) return;
     try {
       await requestAccessibilityPermission();
+      // macOS shows its prompt only once per app, and a rebuilt or reset app
+      // often gets none, so the click seems to do nothing. Open the settings
+      // page too, so the switch is one click away either way.
+      commands
+        .openAccessibilityPrivacySettings()
+        .catch((e) =>
+          console.warn("Failed to open accessibility settings:", e),
+        );
       setAccessibility("waiting");
       startPolling();
     } catch (error) {
