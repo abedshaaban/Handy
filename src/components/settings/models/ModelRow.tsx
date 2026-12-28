@@ -70,12 +70,22 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
   })();
 
   // Page-only states; the table handles downloads, custom and old models.
+  const linked = Boolean(entry.linkedPath);
   const line = asking ? (
     <span className="text-text">
-      {t(on ? "settings.models.deleteAskActive" : "settings.models.deleteAsk", {
-        name: entry.name,
-        size,
-      })}
+      {t(
+        linked
+          ? on
+            ? "settings.models.unlinkAskActive"
+            : "settings.models.unlinkAsk"
+          : on
+            ? "settings.models.deleteAskActive"
+            : "settings.models.deleteAsk",
+        {
+          name: entry.name,
+          size,
+        },
+      )}
     </span>
   ) : (locked && on) || (told && inert) ? (
     t("modelSelector.lockedWhileTranscribing")
@@ -121,7 +131,10 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
       );
     }
     if (deletable) {
-      const label = t("settings.models.deleteModel", { name: entry.name });
+      const label = t(
+        linked ? "settings.models.unlinkModel" : "settings.models.deleteModel",
+        { name: entry.name },
+      );
       return (
         <button
           type="button"
@@ -167,7 +180,7 @@ export const ModelRow: React.FC<{ entry: Entry }> = ({ entry }) => {
           void useModelStore.getState().deleteModel(entry.id);
         }}
       >
-        {t("common.delete")}
+        {linked ? t("settings.models.unlink") : t("common.delete")}
       </Button>
     </span>
   );

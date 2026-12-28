@@ -296,7 +296,8 @@
     "allLanguages": "全部",
     "downloadingLine": "正在下载 {{percent}}%（共 {{total}}）",
     "customLine": "从您的模型文件夹添加，未评级。",
-    "legacyLine": "较早下载的版本，未评级。"
+    "legacyLine": "较早下载的版本，未评级。",
+    "linkedLine": "Linked from {{path}}. Not graded."
   },
   "languagePicker": {
     "search": "搜索语言",
@@ -431,6 +432,15 @@
       "rescan": {
         "label": "重新扫描",
         "tooltip": "重新扫描在 Handy 之外添加到模型文件夹或 Hugging Face 缓存中的模型"
+      },
+      "unlinkAsk": "Remove {{name}} from Handy? The file stays where it is.",
+      "unlinkAskActive": "Remove {{name}} from Handy? Handy can’t transcribe until you pick another. The file stays where it is.",
+      "unlinkModel": "Remove {{name}} from Handy",
+      "unlink": "Remove",
+      "addFile": {
+        "tooltip": "Add a model file from anywhere on this computer (.gguf or .bin). Handy uses it where it is.",
+        "filter": "Model files",
+        "failed": "Couldn’t add {{name}}: {{error}}"
       }
     },
     "languages": {

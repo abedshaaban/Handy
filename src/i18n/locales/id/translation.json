@@ -296,7 +296,8 @@
     "allLanguages": "Semua",
     "downloadingLine": "Mengunduh {{percent}}% dari {{total}}",
     "customLine": "Ditambahkan dari folder model Anda. Tidak dinilai.",
-    "legacyLine": "Unduhan lama. Tidak dinilai."
+    "legacyLine": "Unduhan lama. Tidak dinilai.",
+    "linkedLine": "Linked from {{path}}. Not graded."
   },
   "languagePicker": {
     "search": "Cari bahasa",
@@ -431,6 +432,15 @@
       "rescan": {
         "label": "Pindai Ulang",
         "tooltip": "Pindai ulang model yang ditambahkan ke folder model atau cache Hugging Face dari luar Handy"
+      },
+      "unlinkAsk": "Remove {{name}} from Handy? The file stays where it is.",
+      "unlinkAskActive": "Remove {{name}} from Handy? Handy can’t transcribe until you pick another. The file stays where it is.",
+      "unlinkModel": "Remove {{name}} from Handy",
+      "unlink": "Remove",
+      "addFile": {
+        "tooltip": "Add a model file from anywhere on this computer (.gguf or .bin). Handy uses it where it is.",
+        "filter": "Model files",
+        "failed": "Couldn’t add {{name}}: {{error}}"
       }
     },
     "languages": {

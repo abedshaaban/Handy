@@ -296,7 +296,8 @@
     "allLanguages": "Բոլորը",
     "downloadingLine": "Ներբեռնվում է {{percent}}%՝ {{total}}-ից",
     "customLine": "Ավելացված է ձեր մոդելների պանակից։ Գնահատված չէ։",
-    "legacyLine": "Ավելի հին ներբեռնում։ Գնահատված չէ։"
+    "legacyLine": "Ավելի հին ներբեռնում։ Գնահատված չէ։",
+    "linkedLine": "Linked from {{path}}. Not graded."
   },
   "languagePicker": {
     "search": "Որոնել լեզուներ",
@@ -431,6 +432,15 @@
       "rescan": {
         "label": "Կրկին սկանավորել",
         "tooltip": "Կրկին սկանավորել՝ Handy-ից դուրս մոդելների պանակում կամ Hugging Face-ի քեշում ավելացված մոդելները գտնելու համար"
+      },
+      "unlinkAsk": "Remove {{name}} from Handy? The file stays where it is.",
+      "unlinkAskActive": "Remove {{name}} from Handy? Handy can’t transcribe until you pick another. The file stays where it is.",
+      "unlinkModel": "Remove {{name}} from Handy",
+      "unlink": "Remove",
+      "addFile": {
+        "tooltip": "Add a model file from anywhere on this computer (.gguf or .bin). Handy uses it where it is.",
+        "filter": "Model files",
+        "failed": "Couldn’t add {{name}}: {{error}}"
       }
     },
     "languages": {

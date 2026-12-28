@@ -37,6 +37,21 @@ pub async fn rescan_local_models(
         .map_err(|e| e.to_string())
 }
 
+/// Link a model file from anywhere on disk. Handy loads it in place and never
+/// copies, moves or deletes it.
+#[tauri::command]
+#[specta::specta]
+pub async fn link_local_model(
+    model_manager: State<'_, Arc<ModelManager>>,
+    path: String,
+) -> Result<ModelInfo, String> {
+    let mm = model_manager.inner().clone();
+    tokio::task::spawn_blocking(move || mm.link_model(&path))
+        .await
+        .map_err(|e| format!("link task panicked: {e}"))?
+        .map_err(|e| format!("{e:#}"))
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn download_model(

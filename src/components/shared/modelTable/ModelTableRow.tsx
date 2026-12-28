@@ -119,7 +119,13 @@ export const ModelTableRow: React.FC<ModelTableRowProps> = ({
         </span>
       )
     ) : entry.kind === "custom" ? (
-      t("modelTable.customLine")
+      entry.linkedPath ? (
+        <span className="truncate" title={entry.linkedPath}>
+          {t("modelTable.linkedLine", { path: entry.linkedPath })}
+        </span>
+      ) : (
+        t("modelTable.customLine")
+      )
     ) : entry.kind === "legacy" ? (
       t("modelTable.legacyLine")
     ) : (

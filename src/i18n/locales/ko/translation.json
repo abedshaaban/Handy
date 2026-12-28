@@ -296,7 +296,8 @@
     "allLanguages": "전체",
     "downloadingLine": "{{total}} 중 {{percent}}% 다운로드 중",
     "customLine": "모델 폴더에서 추가됨. 등급 없음.",
-    "legacyLine": "이전 다운로드입니다. 등급 없음."
+    "legacyLine": "이전 다운로드입니다. 등급 없음.",
+    "linkedLine": "Linked from {{path}}. Not graded."
   },
   "languagePicker": {
     "search": "언어 검색",
@@ -431,6 +432,15 @@
       "rescan": {
         "label": "다시 스캔",
         "tooltip": "Handy 외부에서 모델 폴더 또는 Hugging Face 캐시에 추가된 모델을 다시 스캔합니다"
+      },
+      "unlinkAsk": "Remove {{name}} from Handy? The file stays where it is.",
+      "unlinkAskActive": "Remove {{name}} from Handy? Handy can’t transcribe until you pick another. The file stays where it is.",
+      "unlinkModel": "Remove {{name}} from Handy",
+      "unlink": "Remove",
+      "addFile": {
+        "tooltip": "Add a model file from anywhere on this computer (.gguf or .bin). Handy uses it where it is.",
+        "filter": "Model files",
+        "failed": "Couldn’t add {{name}}: {{error}}"
       }
     },
     "languages": {

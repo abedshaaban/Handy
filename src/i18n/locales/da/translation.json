@@ -296,7 +296,8 @@
     "allLanguages": "Alle",
     "downloadingLine": "Downloader {{percent}} % af {{total}}",
     "customLine": "Tilføjet fra din modelmappe. Ikke bedømt.",
-    "legacyLine": "En ældre download. Ikke bedømt."
+    "legacyLine": "En ældre download. Ikke bedømt.",
+    "linkedLine": "Linked from {{path}}. Not graded."
   },
   "languagePicker": {
     "search": "Søg efter sprog",
@@ -431,6 +432,15 @@
       "rescan": {
         "label": "Søg igen",
         "tooltip": "Søg igen efter modeller, der er tilføjet til modelmappen eller Hugging Face-cachen uden for Handy"
+      },
+      "unlinkAsk": "Remove {{name}} from Handy? The file stays where it is.",
+      "unlinkAskActive": "Remove {{name}} from Handy? Handy can’t transcribe until you pick another. The file stays where it is.",
+      "unlinkModel": "Remove {{name}} from Handy",
+      "unlink": "Remove",
+      "addFile": {
+        "tooltip": "Add a model file from anywhere on this computer (.gguf or .bin). Handy uses it where it is.",
+        "filter": "Model files",
+        "failed": "Couldn’t add {{name}}: {{error}}"
       }
     },
     "languages": {

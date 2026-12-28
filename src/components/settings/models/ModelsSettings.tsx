@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { RefreshCw } from "lucide-react";
+import { FilePlus, RefreshCw } from "lucide-react";
+import { open } from "@tauri-apps/plugin-dialog";
+import { notify } from "@/stores/noticeStore";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { useModelStore } from "@/stores/modelStore";
 import {
@@ -34,6 +36,56 @@ const Rescan: React.FC = () => {
           className={`size-[12px] ${rescanning ? "animate-spin" : ""}`}
           aria-hidden="true"
         />
+      </button>
+    </Tooltip>
+  );
+};
+
+/** Link a model file from anywhere on disk; Handy reads it where it is. */
+const AddModelFile: React.FC = () => {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const pick = async () => {
+    const selected = await open({
+      multiple: true,
+      directory: false,
+      filters: [
+        {
+          name: t("settings.models.addFile.filter"),
+          extensions: ["gguf", "bin"],
+        },
+      ],
+    });
+    if (!selected) return;
+    const paths = Array.isArray(selected) ? selected : [selected];
+    setBusy(true);
+    try {
+      for (const path of paths) {
+        const error = await useModelStore.getState().linkLocalModel(path);
+        if (error) {
+          notify({
+            title: t("settings.models.addFile.failed", {
+              name: path.split(/[\\/]/).pop() ?? path,
+              error,
+            }),
+            key: `link:${path}`,
+          });
+        }
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Tooltip text={t("settings.models.addFile.tooltip")}>
+      <button
+        type="button"
+        onClick={() => void pick()}
+        disabled={busy}
+        aria-label={t("settings.models.addFile.tooltip")}
+        className="ms-[2px] grid size-[22px] cursor-pointer place-items-center rounded-full text-ink-3 hover:bg-wash hover:text-text disabled:cursor-default focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+      >
+        <FilePlus className="size-[12px]" aria-hidden="true" />
       </button>
     </Tooltip>
   );
@@ -114,6 +166,7 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
             <>
               {t("settings.models.sections.yours")}
               <Rescan />
+              <AddModelFile />
             </>
           ),
           rows: more ? lists.yours : lists.yours.slice(0, YOURS_LIMIT),

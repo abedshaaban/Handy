@@ -296,7 +296,8 @@
     "allLanguages": "सबै",
     "downloadingLine": "{{total}} को {{percent}}% डाउनलोड गरिँदैछ",
     "customLine": "तपाईंको मोडेल फोल्डरबाट थपिएको। ग्रेड दिइएको छैन।",
-    "legacyLine": "पुरानो डाउनलोड। ग्रेड दिइएको छैन।"
+    "legacyLine": "पुरानो डाउनलोड। ग्रेड दिइएको छैन।",
+    "linkedLine": "Linked from {{path}}. Not graded."
   },
   "languagePicker": {
     "search": "भाषाहरू खोज्नुहोस्",
@@ -431,6 +432,15 @@
       "rescan": {
         "label": "फेरि स्क्यान गर्नुहोस्",
         "tooltip": "Handy बाहिरबाट मोडेल फोल्डर वा Hugging Face क्यासमा थपिएका मोडेलहरू फेरि स्क्यान गर्नुहोस्"
+      },
+      "unlinkAsk": "Remove {{name}} from Handy? The file stays where it is.",
+      "unlinkAskActive": "Remove {{name}} from Handy? Handy can’t transcribe until you pick another. The file stays where it is.",
+      "unlinkModel": "Remove {{name}} from Handy",
+      "unlink": "Remove",
+      "addFile": {
+        "tooltip": "Add a model file from anywhere on this computer (.gguf or .bin). Handy uses it where it is.",
+        "filter": "Model files",
+        "failed": "Couldn’t add {{name}}: {{error}}"
       }
     },
     "languages": {

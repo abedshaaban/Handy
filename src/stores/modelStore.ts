@@ -34,6 +34,8 @@ interface ModelsStore {
   loadModels: () => Promise<void>;
   loadCurrentModel: () => Promise<void>;
   rescanLocalModels: () => Promise<void>;
+  /** Link a model file in place; resolves to the backend's error, or null. */
+  linkLocalModel: (path: string) => Promise<string | null>;
   selectModel: (modelId: string) => Promise<boolean>;
   downloadModel: (modelId: string) => Promise<boolean>;
   cancelDownload: (modelId: string) => Promise<boolean>;
@@ -132,6 +134,19 @@ export const useModelStore = create<ModelsStore>()(
         set({ error: `Failed to rescan models: ${err}` });
       } finally {
         set({ isRescanning: false });
+      }
+    },
+
+    linkLocalModel: async (path: string) => {
+      try {
+        const result = await commands.linkLocalModel(path);
+        if (result.status !== "ok") return result.error;
+        // The backend emits `models-updated`; reload now too so the new row
+        // is there when the picker closes.
+        await get().loadModels();
+        return null;
+      } catch (err) {
+        return String(err);
       }
     },
 

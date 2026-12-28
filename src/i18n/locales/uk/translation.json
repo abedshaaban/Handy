@@ -296,7 +296,8 @@
     "allLanguages": "Усі",
     "downloadingLine": "Завантаження {{percent}}% з {{total}}",
     "customLine": "Додано з вашої папки моделей. Без оцінки.",
-    "legacyLine": "Старе завантаження. Без оцінки."
+    "legacyLine": "Старе завантаження. Без оцінки.",
+    "linkedLine": "Linked from {{path}}. Not graded."
   },
   "languagePicker": {
     "search": "Пошук мов",
@@ -431,6 +432,15 @@
       "rescan": {
         "label": "Пересканувати",
         "tooltip": "Пересканувати моделі, додані до папки моделей або кешу Hugging Face поза межами Handy"
+      },
+      "unlinkAsk": "Remove {{name}} from Handy? The file stays where it is.",
+      "unlinkAskActive": "Remove {{name}} from Handy? Handy can’t transcribe until you pick another. The file stays where it is.",
+      "unlinkModel": "Remove {{name}} from Handy",
+      "unlink": "Remove",
+      "addFile": {
+        "tooltip": "Add a model file from anywhere on this computer (.gguf or .bin). Handy uses it where it is.",
+        "filter": "Model files",
+        "failed": "Couldn’t add {{name}}: {{error}}"
       }
     },
     "languages": {

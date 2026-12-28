@@ -8,6 +8,12 @@ import {
 } from "@/lib/utils/modelTranslation";
 import type { TableModel } from "./context";
 
+/** The file a linked model is read from, or null for any other model. */
+export const linkedPathOf = (model: ModelInfo): string | null =>
+  typeof model.source === "object" && "Linked" in model.source
+    ? model.source.Linked.path
+    : null;
+
 // Legacy (Url-sourced .bin) models still run from disk but aren't offered.
 export const isLegacyModel = (model: ModelInfo): boolean =>
   typeof model.source === "object" && "Url" in model.source;
@@ -48,5 +54,6 @@ export const toTableModel = (info: ModelInfo, t: TFunction): TableModel => {
           ? "curated"
           : "catalog",
     model,
+    linkedPath: linkedPathOf(info),
   };
 };

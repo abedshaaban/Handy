@@ -39,6 +39,10 @@ pub enum ModelSource {
     /// Already present on disk — a user-provided custom model, or one discovered
     /// in a shared cache. Nothing to download.
     Local,
+    /// A model file the user picked from anywhere on disk. Handy reads it in
+    /// place and never moves, copies or deletes it: removing the model only
+    /// forgets the link. The paths live in `AppSettings::linked_model_paths`.
+    Linked { path: String },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
@@ -1072,6 +1076,12 @@ impl ModelManager {
         // Auto-discover transcribe-cpp GGUF models already in the shared HF cache.
         Self::discover_hf_cache_models(&mut available_models);
 
+        // Model files the user linked from elsewhere on disk.
+        Self::discover_linked_models(
+            &get_settings(app_handle).linked_model_paths,
+            &mut available_models,
+        );
+
         let manager = Self {
             app_handle: app_handle.clone(),
             models_dir,
@@ -1174,6 +1184,10 @@ impl ModelManager {
             warn!("Rescan: failed to discover custom models: {}", e);
         }
         Self::discover_hf_cache_models(&mut snapshot);
+        Self::discover_linked_models(
+            &get_settings(&self.app_handle).linked_model_paths,
+            &mut snapshot,
+        );
 
         // Merge only the genuinely-new ids back into the live registry. `or_insert`
         // leaves every existing entry exactly as it was.
@@ -1320,6 +1334,17 @@ impl ModelManager {
         let mut vanished_models: Vec<String> = Vec::new();
 
         for model in models.values_mut() {
+            if let ModelSource::Linked { path } = &model.source {
+                // A missing linked file drops out of the list but stays in
+                // settings, so it returns on rescan once the file is back.
+                model.is_downloaded = Path::new(path).is_file();
+                model.is_downloading = false;
+                model.partial_size = 0;
+                if !model.is_downloaded && !downloading_ids.contains(&model.id) {
+                    vanished_models.push(model.id.clone());
+                }
+                continue;
+            }
             if let ModelSource::HuggingFace { repo_id, revision } = &model.source {
                 // A models-dir copy counts too: mirror-fallback downloads land
                 // there, and it makes manual drop-ins of catalog files work.
@@ -1673,6 +1698,138 @@ impl ModelManager {
     /// tool) appear in "Your Models" without re-downloading. Only architectures
     /// transcribe-cpp recognises are surfaced; arbitrary (e.g. LLM) GGUFs that
     /// share the cache are ignored.
+    /// Stable id for a linked file, so a selection survives restarts. Hashing
+    /// the path keeps two files with the same name in different folders apart.
+    fn linked_model_id(path: &Path) -> String {
+        use sha2::{Digest, Sha256};
+        let digest = format!("{:x}", Sha256::digest(path.to_string_lossy().as_bytes()));
+        format!("linked:{}", &digest[..12])
+    }
+
+    /// Check that `path` is a model file transcribe-cpp can load and build its
+    /// registry entry. GGUF headers are probed for name, languages and
+    /// streaming; legacy GGML `.bin` files get the same defaults as models
+    /// dropped into the models dir.
+    fn linked_model_info(path: &Path) -> Result<ModelInfo> {
+        if !path.is_absolute() {
+            return Err(anyhow::anyhow!("Model path must be absolute: {:?}", path));
+        }
+        let meta = fs::metadata(path)
+            .map_err(|e| anyhow::anyhow!("Can't read model file {:?}: {}", path, e))?;
+        if !meta.is_file() {
+            return Err(anyhow::anyhow!("Not a file: {:?}", path));
+        }
+        let filename = path
+            .file_name()
+            .and_then(|s| s.to_str())
+            .ok_or_else(|| anyhow::anyhow!("Model path has no file name: {:?}", path))?
+            .to_string();
+        let lower = filename.to_ascii_lowercase();
+        let (stem, is_gguf) = if lower.ends_with(".gguf") {
+            (&filename[..filename.len() - 5], true)
+        } else if lower.ends_with(".bin") {
+            (&filename[..filename.len() - 4], false)
+        } else {
+            return Err(anyhow::anyhow!(
+                "Handy can only load GGUF (.gguf) or whisper.cpp GGML (.bin) model files"
+            ));
+        };
+
+        let probe = if is_gguf {
+            let probe = GgufHeaderProber.probe_file(path);
+            // MaybeIncompatible (an architecture we don't know) is allowed
+            // through, like models dropped into the models dir: it might load.
+            if matches!(probe.verdict, Compatibility::Unsupported) {
+                return Err(anyhow::anyhow!(
+                    "{} isn't a GGUF file Handy can read",
+                    filename
+                ));
+            }
+            probe
+        } else {
+            CapabilityProbe::default()
+        };
+        let caps = local_caps(&probe);
+        let fallback_name = stem.replace(['-', '_'], " ");
+        let name = probed_display_name(&probe).unwrap_or(fallback_name);
+
+        Ok(ModelInfo {
+            id: Self::linked_model_id(path),
+            name,
+            description: path.to_string_lossy().into_owned(),
+            filename,
+            source: ModelSource::Linked {
+                path: path.to_string_lossy().into_owned(),
+            },
+            size_mb: meta.len() / (1024 * 1024),
+            is_downloaded: true,
+            is_downloading: false,
+            partial_size: 0,
+            accuracy_score: 0.0, // Sentinel: UI hides score bars when both are 0
+            speed_score: 0.0,
+            supports_translation: caps.supports_translation,
+            is_recommended: false,
+            supported_languages: caps.supported_languages,
+            supports_language_selection: caps.supports_language_selection,
+            is_custom: true,
+            supports_streaming: caps.supports_streaming,
+            supports_language_detection: caps.supports_language_detection,
+        })
+    }
+
+    /// Register the user's linked model files. Missing or unreadable files are
+    /// skipped but stay in settings, so a file on an unplugged drive comes back
+    /// on the next rescan.
+    fn discover_linked_models(paths: &[String], available_models: &mut HashMap<String, ModelInfo>) {
+        for raw in paths {
+            let path = Path::new(raw);
+            match Self::linked_model_info(path) {
+                Ok(info) => {
+                    available_models.entry(info.id.clone()).or_insert(info);
+                }
+                Err(e) => warn!("Skipping linked model {:?}: {:#}", path, e),
+            }
+        }
+    }
+
+    /// Link a model file from anywhere on disk without copying it. Linking the
+    /// same file twice returns the existing entry.
+    pub fn link_model(&self, path: &str) -> Result<ModelInfo> {
+        let path = PathBuf::from(path);
+        // Store the resolved path so the same file through a symlink or `..`
+        // gets one entry, not two.
+        let path = fs::canonicalize(&path).unwrap_or(path);
+        let info = Self::linked_model_info(&path)?;
+        let path_str = path.to_string_lossy().into_owned();
+
+        let mut settings = get_settings(&self.app_handle);
+        if !settings.linked_model_paths.contains(&path_str) {
+            settings.linked_model_paths.push(path_str);
+            write_settings(&self.app_handle, settings);
+        }
+        self.available_models
+            .lock()
+            .unwrap()
+            .insert(info.id.clone(), info.clone());
+        info!("Linked local model {} at {:?}", info.id, path);
+        let _ = self.app_handle.emit("models-updated", ());
+        Ok(info)
+    }
+
+    /// Forget a linked model. The file itself is never touched.
+    fn unlink_model(&self, model_id: &str, path: &str) -> Result<()> {
+        let mut settings = get_settings(&self.app_handle);
+        settings.linked_model_paths.retain(|p| p != path);
+        write_settings(&self.app_handle, settings);
+        self.available_models.lock().unwrap().remove(model_id);
+        info!(
+            "Unlinked local model {} ({}); file left on disk",
+            model_id, path
+        );
+        let _ = self.app_handle.emit("model-deleted", model_id);
+        Ok(())
+    }
+
     fn discover_hf_cache_models(available_models: &mut HashMap<String, ModelInfo>) {
         for cache in hf_caches() {
             Self::discover_hf_cache_models_in(cache.path(), available_models);
@@ -2277,7 +2434,7 @@ impl ModelManager {
                     .download_hf_model(&model_info, repo_id.clone(), revision.clone())
                     .await;
             }
-            ModelSource::Local => {
+            ModelSource::Local | ModelSource::Linked { .. } => {
                 return Err(anyhow::anyhow!("No download source for model"));
             }
         };
@@ -2380,6 +2537,11 @@ impl ModelManager {
             model_info.ok_or_else(|| anyhow::anyhow!("Model not found: {}", model_id))?;
 
         debug!("ModelManager: Found model info: {:?}", model_info);
+
+        // Linked files belong to the user: removing one only forgets the link.
+        if let ModelSource::Linked { path } = &model_info.source {
+            return self.unlink_model(model_id, path);
+        }
 
         if let ModelSource::HuggingFace { repo_id, revision } = &model_info.source {
             // Only this entry's own file, every cached copy of it. Other
@@ -2521,6 +2683,18 @@ impl ModelManager {
             return Err(anyhow::anyhow!(
                 "Model is currently downloading: {}",
                 model_id
+            ));
+        }
+
+        if let ModelSource::Linked { path } = &model_info.source {
+            let path = PathBuf::from(path);
+            if path.is_file() {
+                return Ok(path);
+            }
+            self.mark_model_unavailable(model_id);
+            return Err(anyhow::anyhow!(
+                "Linked model file not found: {}",
+                path.display()
             ));
         }
 
@@ -3135,6 +3309,72 @@ mod tests {
 
         // No new models should be added
         assert_eq!(models.len(), count_before);
+    }
+
+    #[test]
+    fn linked_bin_model_is_read_in_place() {
+        let temp_dir = TempDir::new().unwrap();
+        let path = temp_dir.path().join("my-whisper.bin");
+        File::create(&path).unwrap().write_all(b"ggml").unwrap();
+
+        let info = ModelManager::linked_model_info(&path).unwrap();
+        assert!(matches!(&info.source, ModelSource::Linked { path: p } if Path::new(p) == path));
+        assert!(info.is_custom && info.is_downloaded);
+        assert_eq!(info.filename, "my-whisper.bin");
+        assert!(info.id.starts_with("linked:"));
+        // The id is stable, so a selection survives restarts.
+        assert_eq!(info.id, ModelManager::linked_model_id(&path));
+    }
+
+    #[test]
+    fn same_name_in_two_folders_links_as_two_models() {
+        let a = TempDir::new().unwrap();
+        let b = TempDir::new().unwrap();
+        let (pa, pb) = (a.path().join("model.bin"), b.path().join("model.bin"));
+        File::create(&pa).unwrap();
+        File::create(&pb).unwrap();
+        assert_ne!(
+            ModelManager::linked_model_info(&pa).unwrap().id,
+            ModelManager::linked_model_info(&pb).unwrap().id
+        );
+    }
+
+    #[test]
+    fn linking_rejects_files_handy_cant_load() {
+        let temp_dir = TempDir::new().unwrap();
+        let safetensors = temp_dir.path().join("model.safetensors");
+        File::create(&safetensors).unwrap();
+        assert!(ModelManager::linked_model_info(&safetensors).is_err());
+
+        // A .gguf that isn't GGUF at all.
+        let fake = temp_dir.path().join("fake.gguf");
+        File::create(&fake)
+            .unwrap()
+            .write_all(b"not a gguf")
+            .unwrap();
+        assert!(ModelManager::linked_model_info(&fake).is_err());
+
+        assert!(ModelManager::linked_model_info(Path::new("relative.bin")).is_err());
+        assert!(ModelManager::linked_model_info(temp_dir.path()).is_err());
+    }
+
+    #[test]
+    fn missing_linked_files_are_skipped_not_fatal() {
+        let temp_dir = TempDir::new().unwrap();
+        let present = temp_dir.path().join("here.bin");
+        File::create(&present).unwrap();
+        let missing = temp_dir.path().join("gone.bin");
+
+        let mut models = HashMap::new();
+        ModelManager::discover_linked_models(
+            &[
+                missing.to_string_lossy().into_owned(),
+                present.to_string_lossy().into_owned(),
+            ],
+            &mut models,
+        );
+        assert_eq!(models.len(), 1);
+        assert!(models.contains_key(&ModelManager::linked_model_id(&present)));
     }
 
     #[test]

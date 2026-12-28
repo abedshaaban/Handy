@@ -296,7 +296,8 @@
     "allLanguages": "Todos",
     "downloadingLine": "Baixando {{percent}}% de {{total}}",
     "customLine": "Adicionado da sua pasta de modelos. Sem nota.",
-    "legacyLine": "Um download antigo. Sem nota."
+    "legacyLine": "Um download antigo. Sem nota.",
+    "linkedLine": "Linked from {{path}}. Not graded."
   },
   "languagePicker": {
     "search": "Buscar idiomas",
@@ -431,6 +432,15 @@
       "rescan": {
         "label": "Reescanear",
         "tooltip": "Reescaneia em busca de modelos adicionados à pasta de modelos ou ao cache do Hugging Face fora do Handy"
+      },
+      "unlinkAsk": "Remove {{name}} from Handy? The file stays where it is.",
+      "unlinkAskActive": "Remove {{name}} from Handy? Handy can’t transcribe until you pick another. The file stays where it is.",
+      "unlinkModel": "Remove {{name}} from Handy",
+      "unlink": "Remove",
+      "addFile": {
+        "tooltip": "Add a model file from anywhere on this computer (.gguf or .bin). Handy uses it where it is.",
+        "filter": "Model files",
+        "failed": "Couldn’t add {{name}}: {{error}}"
       }
     },
     "languages": {

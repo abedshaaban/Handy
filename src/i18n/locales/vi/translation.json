@@ -296,7 +296,8 @@
     "allLanguages": "Tất cả",
     "downloadingLine": "Đang tải xuống {{percent}}% của {{total}}",
     "customLine": "Được thêm từ thư mục mô hình của bạn. Không xếp hạng.",
-    "legacyLine": "Một bản tải xuống cũ. Không xếp hạng."
+    "legacyLine": "Một bản tải xuống cũ. Không xếp hạng.",
+    "linkedLine": "Linked from {{path}}. Not graded."
   },
   "languagePicker": {
     "search": "Tìm kiếm ngôn ngữ",
@@ -431,6 +432,15 @@
       "rescan": {
         "label": "Quét lại",
         "tooltip": "Quét lại các mô hình được thêm vào thư mục mô hình hoặc bộ nhớ đệm Hugging Face bên ngoài Handy"
+      },
+      "unlinkAsk": "Remove {{name}} from Handy? The file stays where it is.",
+      "unlinkAskActive": "Remove {{name}} from Handy? Handy can’t transcribe until you pick another. The file stays where it is.",
+      "unlinkModel": "Remove {{name}} from Handy",
+      "unlink": "Remove",
+      "addFile": {
+        "tooltip": "Add a model file from anywhere on this computer (.gguf or .bin). Handy uses it where it is.",
+        "filter": "Model files",
+        "failed": "Couldn’t add {{name}}: {{error}}"
       }
     },
     "languages": {

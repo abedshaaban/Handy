@@ -296,7 +296,8 @@
     "allLanguages": "Tutte",
     "downloadingLine": "Download del {{percent}}% di {{total}}",
     "customLine": "Aggiunto dalla tua cartella dei modelli. Non valutato.",
-    "legacyLine": "Un download precedente. Non valutato."
+    "legacyLine": "Un download precedente. Non valutato.",
+    "linkedLine": "Linked from {{path}}. Not graded."
   },
   "languagePicker": {
     "search": "Cerca lingue",
@@ -431,6 +432,15 @@
       "rescan": {
         "label": "Riscansiona",
         "tooltip": "Riscansiona per trovare modelli aggiunti alla cartella dei modelli o alla cache di Hugging Face al di fuori di Handy"
+      },
+      "unlinkAsk": "Remove {{name}} from Handy? The file stays where it is.",
+      "unlinkAskActive": "Remove {{name}} from Handy? Handy can’t transcribe until you pick another. The file stays where it is.",
+      "unlinkModel": "Remove {{name}} from Handy",
+      "unlink": "Remove",
+      "addFile": {
+        "tooltip": "Add a model file from anywhere on this computer (.gguf or .bin). Handy uses it where it is.",
+        "filter": "Model files",
+        "failed": "Couldn’t add {{name}}: {{error}}"
       }
     },
     "languages": {

@@ -18,6 +18,8 @@ export interface TableModel {
   kind: ModelKind;
   /** Its catalog entry, which grades it; none for custom and legacy. */
   model?: CatalogModel;
+  /** Where a linked model file lives; Handy reads it in place. */
+  linkedPath?: string | null;
 }
 
 interface TableContext {
