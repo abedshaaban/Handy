@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { commands, type ChineseScript } from "@/bindings";
+import { commands, type ChineseScript, type ModelInfo } from "@/bindings";
 import { useSettings } from "@/hooks/useSettings";
 import {
   STEP_ORDER,
@@ -22,6 +22,7 @@ import { useOnboardingModels } from "./useOnboardingModels";
 import { useModelStore } from "@/stores/modelStore";
 import { moveScreens } from "./screenTransitions";
 import { downloadPick } from "./downloadPick";
+import { isLinkedModel } from "@/lib/models/linkModelFile";
 import "./screenTransitions.css";
 
 interface OnboardingFlowProps {
@@ -54,6 +55,12 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const models = useOnboardingModels(store.languages);
   const currentModel = useModelStore((s) => s.currentModel);
   const selectModel = useModelStore((s) => s.selectModel);
+  // The model in use, when it's a file linked from elsewhere on disk.
+  const linkedInfo = useModelStore((s) =>
+    s.models.find(
+      (m) => m.id === s.currentModel && m.is_downloaded && isLinkedModel(m),
+    ),
+  );
 
   // Once models load: start from an on-disk model if there is one, or flag a
   // download interrupted by a quit. Reads the store since reset() runs first.
@@ -66,6 +73,9 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
         store.set({ downloadFailed: true });
       return;
     }
+    // A linked file already in use stays the pick across a relaunch.
+    const { models: all, currentModel: inUse } = useModelStore.getState();
+    if (all.some((m) => m.id === inUse && isLinkedModel(m))) return;
     const onDisk = models.offered.filter(
       (m) => models.infoFor(m)?.is_downloaded,
     );
@@ -174,7 +184,20 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const downloadNow = preview
     ? ({ state: "ready" } as const)
     : models.downloadState(downloaded);
-  const modelReady = downloadNow.state === "ready";
+  // A linked file in use instead of a download is ready as it is.
+  const usingLinked = !downloaded && !!linkedInfo;
+  const modelReady = downloadNow.state === "ready" || usingLinked;
+
+  /** Use a linked model file: stop the pick's download and move on. */
+  const linkFileInstead = async (info: ModelInfo) => {
+    if (preview) return;
+    const previous = models.offered.find((m) => m.id === store.downloadId);
+    const previousInfo = previous && models.infoFor(previous);
+    if (previousInfo && models.downloadState(previous).state === "downloading")
+      useModelStore.getState().cancelDownload(previousInfo.id);
+    store.set({ modelId: null, downloadId: null, downloadFailed: false });
+    if (await selectModel(info.id)) onward();
+  };
 
   const saveLanguages = () => {
     if (preview) return;
@@ -212,6 +235,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           models={models}
           onBack={store.returnTo ? () => go(store.returnTo!) : back}
           onChoose={chooseModel}
+          onLinkFile={preview ? undefined : linkFileInstead}
         />
       );
     case "demo":
@@ -240,6 +264,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           model={
             downloaded ?? models.catalogFor(settings?.selected_model ?? "")
           }
+          modelName={usingLinked ? linkedInfo?.name : undefined}
           ready={modelReady}
           download={<DownloadStatus models={models} model={downloaded} />}
           onChangeModel={() => go("model")}

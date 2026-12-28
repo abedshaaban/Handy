@@ -148,7 +148,8 @@
       "downloadInstead": "تنزيل {{size}} بدلًا من ذلك",
       "pauses": "يتوقف {{name}} مؤقتًا عند {{percent}}%",
       "resumeLater": "اخترْه مرة أخرى ليكمل من حيث توقف",
-      "hint": "يُنزَّل أثناء إكمالك للإعداد"
+      "hint": "يُنزَّل أثناء إكمالك للإعداد",
+      "linkFile": "Or use a model file already on this computer"
     },
     "demo": {
       "title": "تحدّث في أي تطبيق باختصار واحد",

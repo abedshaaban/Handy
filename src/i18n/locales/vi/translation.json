@@ -148,7 +148,8 @@
       "downloadInstead": "Tải xuống {{size}} thay thế",
       "pauses": "{{name}} tạm dừng ở {{percent}}%",
       "resumeLater": "Chọn lại để tiếp tục từ chỗ đã dừng",
-      "hint": "Tải xuống trong lúc bạn hoàn tất thiết lập"
+      "hint": "Tải xuống trong lúc bạn hoàn tất thiết lập",
+      "linkFile": "Or use a model file already on this computer"
     },
     "demo": {
       "title": "Nói trong mọi ứng dụng, chỉ với một phím tắt",

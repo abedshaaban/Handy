@@ -1,8 +1,7 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FilePlus, RefreshCw } from "lucide-react";
-import { open } from "@tauri-apps/plugin-dialog";
-import { notify } from "@/stores/noticeStore";
+import { pickAndLinkModelFiles } from "@/lib/models/linkModelFile";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { useModelStore } from "@/stores/modelStore";
 import {
@@ -46,32 +45,9 @@ const AddModelFile: React.FC = () => {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const pick = async () => {
-    const selected = await open({
-      multiple: true,
-      directory: false,
-      filters: [
-        {
-          name: t("settings.models.addFile.filter"),
-          extensions: ["gguf", "bin"],
-        },
-      ],
-    });
-    if (!selected) return;
-    const paths = Array.isArray(selected) ? selected : [selected];
     setBusy(true);
     try {
-      for (const path of paths) {
-        const error = await useModelStore.getState().linkLocalModel(path);
-        if (error) {
-          notify({
-            title: t("settings.models.addFile.failed", {
-              name: path.split(/[\\/]/).pop() ?? path,
-              error,
-            }),
-            key: `link:${path}`,
-          });
-        }
-      }
+      await pickAndLinkModelFiles(true);
     } finally {
       setBusy(false);
     }

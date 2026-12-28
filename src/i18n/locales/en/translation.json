@@ -148,7 +148,8 @@
       "downloadInstead": "Download {{size}} instead",
       "pauses": "{{name}} pauses at {{percent}}%",
       "resumeLater": "Pick it again to pick up where it left off",
-      "hint": "Downloads while you finish setup"
+      "hint": "Downloads while you finish setup",
+      "linkFile": "Or use a model file already on this computer"
     },
     "demo": {
       "title": "Talk in any app, with one shortcut",

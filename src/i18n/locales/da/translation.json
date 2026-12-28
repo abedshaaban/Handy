@@ -148,7 +148,8 @@
       "downloadInstead": "Download {{size}} i stedet",
       "pauses": "{{name}} holder pause ved {{percent}} %",
       "resumeLater": "Vælg den igen for at fortsætte, hvor den slap",
-      "hint": "Downloader, mens du gør opsætningen færdig"
+      "hint": "Downloader, mens du gør opsætningen færdig",
+      "linkFile": "Or use a model file already on this computer"
     },
     "demo": {
       "title": "Tal i enhver app med én genvej",

@@ -148,7 +148,8 @@
       "downloadInstead": "代わりに {{size}} をダウンロード",
       "pauses": "{{name}} は {{percent}}% で一時停止中",
       "resumeLater": "もう一度選ぶと、続きからダウンロードします",
-      "hint": "セットアップを進めている間にダウンロードします"
+      "hint": "セットアップを進めている間にダウンロードします",
+      "linkFile": "Or use a model file already on this computer"
     },
     "demo": {
       "title": "ショートカット1つで、どのアプリでも話して入力",

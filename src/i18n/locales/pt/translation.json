@@ -148,7 +148,8 @@
       "downloadInstead": "Baixar {{size}} em vez disso",
       "pauses": "{{name}} pausa em {{percent}}%",
       "resumeLater": "Escolha-o de novo para continuar de onde parou",
-      "hint": "Baixa enquanto você termina a configuração"
+      "hint": "Baixa enquanto você termina a configuração",
+      "linkFile": "Or use a model file already on this computer"
     },
     "demo": {
       "title": "Fale em qualquer app, com um único atalho",

@@ -148,7 +148,8 @@
       "downloadInstead": "Stáhnout raději {{size}}",
       "pauses": "{{name}} se pozastaví na {{percent}} %",
       "resumeLater": "Vyberte jej znovu a stahování naváže tam, kde skončilo",
-      "hint": "Stahuje se, zatímco dokončujete nastavení"
+      "hint": "Stahuje se, zatímco dokončujete nastavení",
+      "linkFile": "Or use a model file already on this computer"
     },
     "demo": {
       "title": "Mluvte v jakékoli aplikaci jedinou zkratkou",

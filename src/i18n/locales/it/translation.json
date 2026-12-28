@@ -148,7 +148,8 @@
       "downloadInstead": "Scarica invece {{size}}",
       "pauses": "{{name}} si ferma al {{percent}}%",
       "resumeLater": "Sceglilo di nuovo per riprendere da dove si era fermato",
-      "hint": "Si scarica mentre completi la configurazione"
+      "hint": "Si scarica mentre completi la configurazione",
+      "linkFile": "Or use a model file already on this computer"
     },
     "demo": {
       "title": "Parla in qualsiasi app, con una sola scorciatoia",

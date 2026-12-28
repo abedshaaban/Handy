@@ -148,7 +148,8 @@
       "downloadInstead": "इसकी जगह {{size}} डाउनलोड करें",
       "pauses": "{{name}} {{percent}}% पर रुकता है",
       "resumeLater": "इसे दोबारा चुनें, यह वहीं से शुरू होगा जहां रुका था",
-      "hint": "आपके सेटअप पूरा करते समय डाउनलोड होता रहेगा"
+      "hint": "आपके सेटअप पूरा करते समय डाउनलोड होता रहेगा",
+      "linkFile": "Or use a model file already on this computer"
     },
     "demo": {
       "title": "किसी भी ऐप में बोलें, बस एक शॉर्टकट से",

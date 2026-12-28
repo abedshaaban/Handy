@@ -39,6 +39,8 @@ import { languageName } from "@/lib/constants/languages";
 import type { CatalogModel, ModelRow, PickRole } from "@/lib/models/catalog";
 import type { useOnboardingModels } from "../useOnboardingModels";
 import { moveModels } from "./modelTransitions";
+import type { ModelInfo } from "@/bindings";
+import { pickAndLinkModelFiles } from "@/lib/models/linkModelFile";
 import "./modelTransitions.css";
 
 type Models = ReturnType<typeof useOnboardingModels>;
@@ -72,6 +74,8 @@ interface ModelProps {
   onBack?: () => void;
   /** The picked model (catalog id), once Download or Continue is pressed. */
   onChoose: (modelId: string) => void;
+  /** A model file linked from elsewhere on disk, to use instead of a download. */
+  onLinkFile?: (model: ModelInfo) => void;
 }
 
 /** Screen 3: pick one of three suggested models, or Show all for the table. */
@@ -80,8 +84,20 @@ export const Model: React.FC<ModelProps> = ({
   models,
   onBack,
   onChoose,
+  onLinkFile,
 }) => {
   const { t, i18n } = useTranslation();
+  const [linking, setLinking] = useState(false);
+  const linkFile = async () => {
+    if (!onLinkFile || linking) return;
+    setLinking(true);
+    try {
+      const [linked] = await pickAndLinkModelFiles(false);
+      if (linked) onLinkFile(linked);
+    } finally {
+      setLinking(false);
+    }
+  };
   const words = useDownloadWords();
   const speedWords = useSpeedWords();
   const { modelId, extraModelId, downloadId, set } = useOnboardingStore();
@@ -557,6 +573,16 @@ export const Model: React.FC<ModelProps> = ({
             {t("onboarding.model.showAll", { count: models.offered.length })}
             <Chevron />
           </button>
+          {onLinkFile && (
+            <button
+              type="button"
+              onClick={() => void linkFile()}
+              disabled={linking}
+              className="mt-[10px] flex-none cursor-pointer self-center text-small text-ink-3 underline decoration-line-strong underline-offset-[3px] hover:text-text hover:decoration-text disabled:cursor-default focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+            >
+              {t("onboarding.model.linkFile")}
+            </button>
+          )}
         </ScreenMain>
       </OnboardingShell>
     );
