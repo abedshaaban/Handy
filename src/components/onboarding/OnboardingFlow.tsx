@@ -55,12 +55,15 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const models = useOnboardingModels(store.languages);
   const currentModel = useModelStore((s) => s.currentModel);
   const selectModel = useModelStore((s) => s.selectModel);
-  // The model in use, when it's a file linked from elsewhere on disk.
-  const linkedInfo = useModelStore((s) =>
-    s.models.find(
-      (m) => m.id === s.currentModel && m.is_downloaded && isLinkedModel(m),
-    ),
+  // The model in use, when it's on disk but not an offered catalog model: a
+  // linked file, or one found in a models folder.
+  const inUse = useModelStore((s) =>
+    s.models.find((m) => m.id === s.currentModel && m.is_downloaded),
   );
+  const isOwnModel = (info: ModelInfo) =>
+    isLinkedModel(info) ||
+    !models.offered.some((m) => m.id === models.catalogFor(info.id)?.id);
+  const localInfo = inUse && isOwnModel(inUse) ? inUse : undefined;
 
   // Once models load: start from an on-disk model if there is one, or flag a
   // download interrupted by a quit. Reads the store since reset() runs first.
@@ -73,9 +76,10 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
         store.set({ downloadFailed: true });
       return;
     }
-    // A linked file already in use stays the pick across a relaunch.
-    const { models: all, currentModel: inUse } = useModelStore.getState();
-    if (all.some((m) => m.id === inUse && isLinkedModel(m))) return;
+    // A model of your own already in use stays the pick across a relaunch.
+    const { models: all, currentModel: current } = useModelStore.getState();
+    const own = all.find((m) => m.id === current && m.is_downloaded);
+    if (own && isOwnModel(own)) return;
     const onDisk = models.offered.filter(
       (m) => models.infoFor(m)?.is_downloaded,
     );
@@ -184,12 +188,12 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const downloadNow = preview
     ? ({ state: "ready" } as const)
     : models.downloadState(downloaded);
-  // A linked file in use instead of a download is ready as it is.
-  const usingLinked = !downloaded && !!linkedInfo;
-  const modelReady = downloadNow.state === "ready" || usingLinked;
+  // A model of your own in use instead of a download is ready as it is.
+  const usingLocal = !downloaded && !!localInfo;
+  const modelReady = downloadNow.state === "ready" || usingLocal;
 
-  /** Use a linked model file: stop the pick's download and move on. */
-  const linkFileInstead = async (info: ModelInfo) => {
+  /** Use a model already on disk: stop the pick's download and move on. */
+  const useLocalInstead = async (info: ModelInfo) => {
     if (preview) return;
     const previous = models.offered.find((m) => m.id === store.downloadId);
     const previousInfo = previous && models.infoFor(previous);
@@ -235,7 +239,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           models={models}
           onBack={store.returnTo ? () => go(store.returnTo!) : back}
           onChoose={chooseModel}
-          onLinkFile={preview ? undefined : linkFileInstead}
+          onUseLocal={preview ? undefined : useLocalInstead}
         />
       );
     case "demo":
@@ -264,7 +268,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           model={
             downloaded ?? models.catalogFor(settings?.selected_model ?? "")
           }
-          modelName={usingLinked ? linkedInfo?.name : undefined}
+          modelName={usingLocal ? localInfo?.name : undefined}
           ready={modelReady}
           download={<DownloadStatus models={models} model={downloaded} />}
           onChangeModel={() => go("model")}

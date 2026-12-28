@@ -149,7 +149,23 @@
       "pauses": "{{name}} {{percent}}% मा रोकिन्छ",
       "resumeLater": "फेरि छान्नुहोस्, जहाँ रोकिएको थियो त्यहीँबाट सुरु हुन्छ",
       "hint": "तपाईंले सेटअप सक्दा डाउनलोड हुन्छ",
-      "linkFile": "Or use a model file already on this computer"
+      "local": {
+        "open": "On this computer",
+        "openCount": "On this computer ({{count}})",
+        "title": "Use a model on this computer",
+        "subtitle": "Pick a speech model you already have, or choose a model file",
+        "empty": "No speech models found yet. Handy looks in the Hugging Face cache and its own models folder. You can also choose a model file below.",
+        "chooseFile": "Choose a model file…",
+        "chooseFileHint": ".gguf or .bin from anywhere. Handy uses it where it is and never copies it.",
+        "where": {
+          "hf": "Hugging Face cache · {{repo}}",
+          "handy": "Handy’s models folder"
+        },
+        "linked": "Linked",
+        "use": "Use this model",
+        "pickOne": "Pick a model",
+        "hint": "Nothing to download"
+      }
     },
     "demo": {
       "title": "एउटै सर्टकटले जुनसुकै एपमा बोल्नुहोस्",

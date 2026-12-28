@@ -41,6 +41,9 @@ import type { useOnboardingModels } from "../useOnboardingModels";
 import { moveModels } from "./modelTransitions";
 import type { ModelInfo } from "@/bindings";
 import { pickAndLinkModelFiles } from "@/lib/models/linkModelFile";
+import { useModelStore } from "@/stores/modelStore";
+import { HardDrive } from "lucide-react";
+import { LocalModels, sortLocalModels } from "./LocalModels";
 import "./modelTransitions.css";
 
 type Models = ReturnType<typeof useOnboardingModels>;
@@ -74,8 +77,11 @@ interface ModelProps {
   onBack?: () => void;
   /** The picked model (catalog id), once Download or Continue is pressed. */
   onChoose: (modelId: string) => void;
-  /** A model file linked from elsewhere on disk, to use instead of a download. */
-  onLinkFile?: (model: ModelInfo) => void;
+  /**
+   * A model already on this computer that isn't one of the offered catalog
+   * models (a linked file, or one found in a models folder), to use as is.
+   */
+  onUseLocal?: (model: ModelInfo) => void;
 }
 
 /** Screen 3: pick one of three suggested models, or Show all for the table. */
@@ -84,19 +90,44 @@ export const Model: React.FC<ModelProps> = ({
   models,
   onBack,
   onChoose,
-  onLinkFile,
+  onUseLocal,
 }) => {
   const { t, i18n } = useTranslation();
-  const [linking, setLinking] = useState(false);
-  const linkFile = async () => {
-    if (!onLinkFile || linking) return;
-    setLinking(true);
+
+  /* ---------------- models already on this computer ---------------- */
+
+  const [showLocal, setShowLocal] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const allModels = useModelStore((s) => s.models);
+  const currentModel = useModelStore((s) => s.currentModel);
+  const localModels = useMemo(
+    () => sortLocalModels(allModels.filter((m) => m.is_downloaded)),
+    [allModels],
+  );
+  const [localPick, setLocalPick] = useState<string | null>(null);
+  const localSelectedId =
+    localPick ??
+    localModels.find((m) => m.id === currentModel)?.id ??
+    localModels[0]?.id ??
+    null;
+  const localSelected = localModels.find((m) => m.id === localSelectedId);
+  const chooseFile = async () => {
+    if (choosing) return;
+    setChoosing(true);
     try {
       const [linked] = await pickAndLinkModelFiles(false);
-      if (linked) onLinkFile(linked);
+      if (linked) setLocalPick(linked.id);
     } finally {
-      setLinking(false);
+      setChoosing(false);
     }
+  };
+  /** Use the picked model: a catalog one goes through the normal pick. */
+  const useLocal = (info: ModelInfo) => {
+    const catalog = models.catalogFor(info.id);
+    if (catalog && models.offered.some((m) => m.id === catalog.id)) {
+      setShowLocal(false);
+      onChoose(catalog.id);
+    } else onUseLocal?.(info);
   };
   const words = useDownloadWords();
   const speedWords = useSpeedWords();
@@ -531,6 +562,47 @@ export const Model: React.FC<ModelProps> = ({
 
   /* ---------------- the picks ---------------- */
 
+  if (showLocal) {
+    return (
+      <OnboardingShell
+        progress={progress}
+        onBack={() => setShowLocal(false)}
+        hint={localSelected ? t("onboarding.model.local.hint") : ""}
+        primary={
+          <Button
+            variant="primary"
+            size="lg"
+            disabled={!localSelected}
+            onClick={() => localSelected && useLocal(localSelected)}
+          >
+            {localSelected
+              ? t("onboarding.model.local.use")
+              : t("onboarding.model.local.pickOne")}
+          </Button>
+        }
+      >
+        <ScreenMain
+          layout="top"
+          align="stretch"
+          header={
+            <ScreenHeader
+              title={t("onboarding.model.local.title")}
+              sub={t("onboarding.model.local.subtitle")}
+            />
+          }
+        >
+          <LocalModels
+            models={localModels}
+            selectedId={localSelectedId}
+            onSelect={setLocalPick}
+            onChooseFile={() => void chooseFile()}
+            choosing={choosing}
+          />
+        </ScreenMain>
+      </OnboardingShell>
+    );
+  }
+
   if (!showAll) {
     const extra = extraId ? rowFor(extraId) : undefined;
     const items = picks.map((p) => {
@@ -565,24 +637,40 @@ export const Model: React.FC<ModelProps> = ({
           >
             {items}
           </div>
-          <button
-            type="button"
-            onClick={() => open()}
-            className="mt-[8px] flex h-[38px] flex-none cursor-pointer items-center gap-[8px] self-stretch rounded-card border-[1.5px] border-dashed border-line-strong px-[20px] text-start text-small font-semibold text-ink-2 hover:border-solid hover:bg-wash hover:text-text"
-          >
-            {t("onboarding.model.showAll", { count: models.offered.length })}
-            <Chevron />
-          </button>
-          {onLinkFile && (
+          <div className="mt-[8px] flex flex-none gap-[8px] self-stretch">
             <button
               type="button"
-              onClick={() => void linkFile()}
-              disabled={linking}
-              className="mt-[10px] flex-none cursor-pointer self-center text-small text-ink-3 underline decoration-line-strong underline-offset-[3px] hover:text-text hover:decoration-text disabled:cursor-default focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+              onClick={() => open()}
+              className="flex h-[38px] min-w-0 flex-1 cursor-pointer items-center gap-[8px] rounded-card border-[1.5px] border-dashed border-line-strong px-[20px] text-start text-small font-semibold text-ink-2 hover:border-solid hover:bg-wash hover:text-text"
             >
-              {t("onboarding.model.linkFile")}
+              <span className="truncate">
+                {t("onboarding.model.showAll", {
+                  count: models.offered.length,
+                })}
+              </span>
+              <Chevron />
             </button>
-          )}
+            {onUseLocal && (
+              <button
+                type="button"
+                onClick={() => setShowLocal(true)}
+                className="flex h-[38px] min-w-0 flex-1 cursor-pointer items-center gap-[8px] rounded-card border-[1.5px] border-dashed border-line-strong px-[20px] text-start text-small font-semibold text-ink-2 hover:border-solid hover:bg-wash hover:text-text"
+              >
+                <HardDrive
+                  className="size-[14px] shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="truncate">
+                  {localModels.length
+                    ? t("onboarding.model.local.openCount", {
+                        count: localModels.length,
+                      })
+                    : t("onboarding.model.local.open")}
+                </span>
+                <Chevron />
+              </button>
+            )}
+          </div>
         </ScreenMain>
       </OnboardingShell>
     );
