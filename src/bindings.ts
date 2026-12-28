@@ -816,6 +816,18 @@ async linkLocalModel(path: string) : Promise<Result<ModelInfo, string>> {
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * Look through the usual folders for speech model files Handy can run but
+ * hasn't linked yet. Nothing is linked; the frontend offers them.
+ */
+async findLocalModelFiles() : Promise<Result<FoundModelFile[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("find_local_model_files") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async updateMicrophoneMode(alwaysOn: boolean) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("update_microphone_mode", { alwaysOn }) };
@@ -1230,6 +1242,10 @@ export type ChineseScript =
 "traditional_hk"
 export type ClipboardHandling = "dont_modify" | "copy_to_clipboard"
 export type CustomSounds = { start: boolean; stop: boolean }
+/**
+ * A speech model file found on disk that Handy can run but hasn't linked.
+ */
+export type FoundModelFile = { path: string; name: string; size_mb: number; supports_streaming: boolean }
 export type GpuDeviceOption = { id: string; name: string; total_vram_mb: number }
 export type HistoryEntry = { id: number; file_name: string; timestamp: number; saved: boolean; title: string; transcription_text: string; post_processed_text: string | null; post_process_prompt: string | null; post_process_requested: boolean; 
 /**

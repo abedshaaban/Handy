@@ -29,33 +29,42 @@ export const pickAndLinkModelFiles = async (
 
   const linked: ModelInfo[] = [];
   for (const path of paths) {
-    try {
-      const result = await commands.linkLocalModel(path);
-      if (result.status === "ok") {
-        linked.push(result.data);
-        continue;
-      }
-      notify({
-        title: i18n.t("settings.models.addFile.failed", {
-          name: fileName(path),
-          error: result.error,
-        }),
-        key: `link:${path}`,
-      });
-    } catch (err) {
-      notify({
-        title: i18n.t("settings.models.addFile.failed", {
-          name: fileName(path),
-          error: String(err),
-        }),
-        key: `link:${path}`,
-      });
-    }
+    const info = await linkOne(path);
+    if (info) linked.push(info);
   }
   // The backend emits `models-updated` too; reload now so the new rows are
   // there as soon as the picker closes.
   if (linked.length) await useModelStore.getState().loadModels();
   return linked;
+};
+
+/** Link one file, or say why Handy can't use it. */
+const linkOne = async (path: string): Promise<ModelInfo | null> => {
+  const fail = (error: string) => {
+    notify({
+      title: i18n.t("settings.models.addFile.failed", {
+        name: fileName(path),
+        error,
+      }),
+      key: `link:${path}`,
+    });
+    return null;
+  };
+  try {
+    const result = await commands.linkLocalModel(path);
+    return result.status === "ok" ? result.data : fail(result.error);
+  } catch (err) {
+    return fail(String(err));
+  }
+};
+
+/** Link a file Handy found on disk; null (with a toast) if it can't. */
+export const linkModelPath = async (
+  path: string,
+): Promise<ModelInfo | null> => {
+  const info = await linkOne(path);
+  if (info) await useModelStore.getState().loadModels();
+  return info;
 };
 
 /** Whether a model is a file the user linked from elsewhere on disk. */

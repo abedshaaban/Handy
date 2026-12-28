@@ -1,4 +1,6 @@
-use crate::managers::model::{ModelInfo, ModelManager, RetiredModel, LANGUAGE_DETECTOR_ID};
+use crate::managers::model::{
+    FoundModelFile, ModelInfo, ModelManager, RetiredModel, LANGUAGE_DETECTOR_ID,
+};
 use crate::managers::transcription::{ModelStateEvent, TranscriptionManager};
 use crate::notices::{self, NoticeSource};
 use crate::settings::{get_settings, write_settings, ModelUnloadTimeout};
@@ -35,6 +37,19 @@ pub async fn rescan_local_models(
         .await
         .map_err(|e| format!("rescan task panicked: {e}"))?
         .map_err(|e| e.to_string())
+}
+
+/// Look through the usual folders for speech model files Handy can run but
+/// hasn't linked yet. Nothing is linked; the frontend offers them.
+#[tauri::command]
+#[specta::specta]
+pub async fn find_local_model_files(
+    model_manager: State<'_, Arc<ModelManager>>,
+) -> Result<Vec<FoundModelFile>, String> {
+    let mm = model_manager.inner().clone();
+    tokio::task::spawn_blocking(move || mm.find_model_files())
+        .await
+        .map_err(|e| format!("search task panicked: {e}"))
 }
 
 /// Link a model file from anywhere on disk. Handy loads it in place and never

@@ -154,7 +154,7 @@
         "openCount": "On this computer ({{count}})",
         "title": "Use a model on this computer",
         "subtitle": "Pick a speech model you already have, or choose a model file",
-        "empty": "No speech models found yet. Handy looks in the Hugging Face cache and its own models folder. You can also choose a model file below.",
+        "empty": "No speech models found. Handy looked in the Hugging Face cache, its own models folder, and the usual places apps keep models. You can choose a model file below.",
         "chooseFile": "Choose a model file…",
         "chooseFileHint": ".gguf or .bin from anywhere. Handy uses it where it is and never copies it.",
         "where": {
@@ -164,7 +164,12 @@
         "linked": "Linked",
         "use": "Use this model",
         "pickOne": "Pick a model",
-        "hint": "Nothing to download"
+        "hint": "Nothing to download",
+        "groups": {
+          "ready": "Ready in Handy",
+          "found": "Found on this computer"
+        },
+        "searching": "Looking for model files…"
       }
     },
     "demo": {

@@ -412,6 +412,124 @@ fn hf_cached_paths_in(
         .collect()
 }
 
+/// A speech model file found on disk that Handy can run but hasn't linked.
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+pub struct FoundModelFile {
+    pub path: String,
+    pub name: String,
+    pub size_mb: u64,
+    pub supports_streaming: bool,
+}
+
+/// Folders never worth walking into: build output, dependencies, VCS data,
+/// other apps' sandboxes, and the HF cache (the registry scans it already).
+const SKIPPED_DIRS: &[&str] = &[
+    "node_modules",
+    ".git",
+    "target",
+    "Containers",
+    "Group Containers",
+    "huggingface",
+    "site-packages",
+    "__pycache__",
+    ".Trash",
+];
+
+/// Model files below this are too small to be a speech model (vocab files,
+/// test fixtures, VAD models).
+const MIN_FOUND_MODEL_BYTES: u64 = 20 * 1024 * 1024;
+
+/// Walk `roots` (each to its own depth) for speech model files, skipping any
+/// path in `known` and anything under it. Stops early once `budget` is spent.
+fn find_model_files_in(
+    roots: &[(PathBuf, usize)],
+    known: &HashSet<PathBuf>,
+    budget: Duration,
+) -> Vec<FoundModelFile> {
+    let started = Instant::now();
+    let mut found: Vec<FoundModelFile> = Vec::new();
+    let mut seen: HashSet<PathBuf> = HashSet::new();
+    let mut stack: Vec<(PathBuf, usize)> = roots
+        .iter()
+        .filter(|(root, _)| root.is_dir())
+        .cloned()
+        .collect();
+
+    while let Some((dir, depth_left)) = stack.pop() {
+        if started.elapsed() > budget {
+            warn!("Model file search stopped after {:?}", budget);
+            break;
+        }
+        if known.contains(&dir) {
+            continue;
+        }
+        let Ok(entries) = fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let Ok(file_type) = entry.file_type() else {
+                continue;
+            };
+            let name = entry.file_name().to_string_lossy().into_owned();
+            // Symlinked folders could loop; model files reached through a
+            // symlink are still found where they really live.
+            if file_type.is_dir() {
+                if depth_left > 0 && !SKIPPED_DIRS.contains(&name.as_str()) {
+                    stack.push((path, depth_left - 1));
+                }
+                continue;
+            }
+            if !(file_type.is_file() || file_type.is_symlink()) {
+                continue;
+            }
+            let lower = name.to_ascii_lowercase();
+            let is_gguf = lower.ends_with(".gguf");
+            let is_whisper_bin = lower.starts_with("ggml-") && lower.ends_with(".bin");
+            if !is_gguf && !is_whisper_bin {
+                continue;
+            }
+            let Ok(meta) = fs::metadata(&path) else {
+                continue;
+            };
+            if !meta.is_file() || meta.len() < MIN_FOUND_MODEL_BYTES {
+                continue;
+            }
+            let real = fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
+            if known.contains(&real) || known.contains(&path) || !seen.insert(real.clone()) {
+                continue;
+            }
+
+            let (display, streaming) = if is_gguf {
+                let probe = GgufHeaderProber.probe_file(&real);
+                if probe.verdict != Compatibility::Compatible {
+                    continue;
+                }
+                (
+                    probed_display_name(&probe),
+                    probe.supports_streaming.unwrap_or(false),
+                )
+            } else {
+                (None, false)
+            };
+            let stem = name
+                .rsplit_once('.')
+                .map(|(stem, _)| stem)
+                .unwrap_or(&name)
+                .replace(['-', '_'], " ");
+            found.push(FoundModelFile {
+                path: real.to_string_lossy().into_owned(),
+                name: display.unwrap_or(stem),
+                size_mb: meta.len() / (1024 * 1024),
+                supports_streaming: streaming,
+            });
+        }
+    }
+
+    found.sort_by(|a, b| a.name.cmp(&b.name).then(a.path.cmp(&b.path)));
+    found
+}
+
 /// The `models--org--name` dir a cached file lives in.
 fn hf_repo_dir(cached_file: &Path) -> Option<PathBuf> {
     cached_file
@@ -1790,6 +1908,44 @@ impl ModelManager {
                 Err(e) => warn!("Skipping linked model {:?}: {:#}", path, e),
             }
         }
+    }
+
+    /// Where other apps and people usually keep model files, relative to the
+    /// home folder, and how deep to look in each. The HF cache and Handy's
+    /// own models folder aren't here: the registry already covers them.
+    const MODEL_SEARCH_ROOTS: &'static [(&'static str, usize)] = &[
+        (".t3/userdata", 5),
+        ("Library/Application Support", 4),
+        (".cache", 4),
+        (".lmstudio/models", 5),
+        ("Downloads", 3),
+        ("Desktop", 4),
+        ("Documents", 4),
+        ("models", 4),
+    ];
+
+    /// Look through the usual places for speech model files Handy can run but
+    /// doesn't know about yet: GGUFs whose header names an architecture
+    /// transcribe-cpp ships (so chat models and the like are left out), and
+    /// whisper.cpp `ggml-*.bin` files. Nothing is linked; the caller offers
+    /// them. Bounded in depth and time so a huge folder can't stall it.
+    pub fn find_model_files(&self) -> Vec<FoundModelFile> {
+        let Ok(home) = self.app_handle.path().home_dir() else {
+            return Vec::new();
+        };
+        let roots: Vec<(PathBuf, usize)> = Self::MODEL_SEARCH_ROOTS
+            .iter()
+            .map(|(rel, depth)| (home.join(rel), *depth))
+            .collect();
+
+        // Already in the registry: linked files and Handy's own folder.
+        let mut known: HashSet<PathBuf> = get_settings(&self.app_handle)
+            .linked_model_paths
+            .iter()
+            .map(PathBuf::from)
+            .collect();
+        known.insert(self.models_dir.clone());
+        find_model_files_in(&roots, &known, Duration::from_secs(8))
     }
 
     /// Link a model file from anywhere on disk without copying it. Linking the
@@ -3356,6 +3512,50 @@ mod tests {
 
         assert!(ModelManager::linked_model_info(Path::new("relative.bin")).is_err());
         assert!(ModelManager::linked_model_info(temp_dir.path()).is_err());
+    }
+
+    #[test]
+    fn model_search_finds_whisper_bins_and_skips_the_rest() {
+        let root = TempDir::new().unwrap();
+        let nested = root.path().join("some-app/models");
+        fs::create_dir_all(&nested).unwrap();
+        let big = |p: &Path| {
+            File::create(p)
+                .unwrap()
+                .set_len(MIN_FOUND_MODEL_BYTES + 1)
+                .unwrap()
+        };
+        big(&nested.join("ggml-small.bin")); // found
+        big(&nested.join("weights.bin")); // not a whisper.cpp name
+        big(&nested.join("chat.gguf")); // not a GGUF header
+        File::create(nested.join("ggml-tiny-test.bin")).unwrap(); // too small
+        let skipped = root.path().join("node_modules");
+        fs::create_dir_all(&skipped).unwrap();
+        big(&skipped.join("ggml-base.bin"));
+        let known_dir = root.path().join("handy-models");
+        fs::create_dir_all(&known_dir).unwrap();
+        big(&known_dir.join("ggml-medium.bin"));
+
+        let known: HashSet<PathBuf> = [known_dir].into_iter().collect();
+        let found = find_model_files_in(
+            &[(root.path().to_path_buf(), 4)],
+            &known,
+            Duration::from_secs(5),
+        );
+        let names: Vec<_> = found
+            .iter()
+            .map(|f| Path::new(&f.path).file_name().unwrap().to_owned())
+            .collect();
+        assert_eq!(names, vec![std::ffi::OsString::from("ggml-small.bin")]);
+        assert_eq!(found[0].name, "ggml small");
+
+        // Too shallow to reach some-app/models.
+        assert!(find_model_files_in(
+            &[(root.path().to_path_buf(), 1)],
+            &known,
+            Duration::from_secs(5)
+        )
+        .is_empty());
     }
 
     #[test]

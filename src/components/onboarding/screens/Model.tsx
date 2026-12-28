@@ -39,11 +39,19 @@ import { languageName } from "@/lib/constants/languages";
 import type { CatalogModel, ModelRow, PickRole } from "@/lib/models/catalog";
 import type { useOnboardingModels } from "../useOnboardingModels";
 import { moveModels } from "./modelTransitions";
-import type { ModelInfo } from "@/bindings";
-import { pickAndLinkModelFiles } from "@/lib/models/linkModelFile";
+import { commands, type FoundModelFile, type ModelInfo } from "@/bindings";
+import {
+  linkModelPath,
+  pickAndLinkModelFiles,
+} from "@/lib/models/linkModelFile";
 import { useModelStore } from "@/stores/modelStore";
 import { HardDrive } from "lucide-react";
-import { LocalModels, sortLocalModels } from "./LocalModels";
+import {
+  LocalModels,
+  foundKey,
+  sortLocalModels,
+  unlinkedFound,
+} from "./LocalModels";
 import "./modelTransitions.css";
 
 type Models = ReturnType<typeof useOnboardingModels>;
@@ -104,13 +112,33 @@ export const Model: React.FC<ModelProps> = ({
     () => sortLocalModels(allModels.filter((m) => m.is_downloaded)),
     [allModels],
   );
+  // Model files elsewhere on disk; null while the search runs. It starts
+  // with the screen so the button's count includes them.
+  const [found, setFound] = useState<FoundModelFile[] | null>(null);
+  useEffect(() => {
+    if (!onUseLocal) return;
+    let live = true;
+    commands
+      .findLocalModelFiles()
+      .then((r) => live && setFound(r.status === "ok" ? r.data : []))
+      .catch(() => live && setFound([]));
+    return () => {
+      live = false;
+    };
+  }, [onUseLocal]);
+  const foundFiles = unlinkedFound(found, localModels);
+  const localCount = localModels.length + foundFiles.length;
+
   const [localPick, setLocalPick] = useState<string | null>(null);
-  const localSelectedId =
-    localPick ??
+  const keys = [
+    ...localModels.map((m) => m.id),
+    ...foundFiles.map((f) => foundKey(f.path)),
+  ];
+  const localSelectedKey =
+    (localPick && keys.includes(localPick) ? localPick : null) ??
     localModels.find((m) => m.id === currentModel)?.id ??
-    localModels[0]?.id ??
+    keys[0] ??
     null;
-  const localSelected = localModels.find((m) => m.id === localSelectedId);
   const chooseFile = async () => {
     if (choosing) return;
     setChoosing(true);
@@ -121,8 +149,23 @@ export const Model: React.FC<ModelProps> = ({
       setChoosing(false);
     }
   };
+  /** Use the selected row; a found file is linked first. */
+  const confirmLocal = async () => {
+    if (!localSelectedKey || choosing) return;
+    const model = localModels.find((m) => m.id === localSelectedKey);
+    if (model) return pickLocal(model);
+    const file = foundFiles.find((f) => foundKey(f.path) === localSelectedKey);
+    if (!file) return;
+    setChoosing(true);
+    try {
+      const linked = await linkModelPath(file.path);
+      if (linked) pickLocal(linked);
+    } finally {
+      setChoosing(false);
+    }
+  };
   /** Use the picked model: a catalog one goes through the normal pick. */
-  const useLocal = (info: ModelInfo) => {
+  const pickLocal = (info: ModelInfo) => {
     const catalog = models.catalogFor(info.id);
     if (catalog && models.offered.some((m) => m.id === catalog.id)) {
       setShowLocal(false);
@@ -567,15 +610,15 @@ export const Model: React.FC<ModelProps> = ({
       <OnboardingShell
         progress={progress}
         onBack={() => setShowLocal(false)}
-        hint={localSelected ? t("onboarding.model.local.hint") : ""}
+        hint={localSelectedKey ? t("onboarding.model.local.hint") : ""}
         primary={
           <Button
             variant="primary"
             size="lg"
-            disabled={!localSelected}
-            onClick={() => localSelected && useLocal(localSelected)}
+            disabled={!localSelectedKey || choosing}
+            onClick={() => void confirmLocal()}
           >
-            {localSelected
+            {localSelectedKey
               ? t("onboarding.model.local.use")
               : t("onboarding.model.local.pickOne")}
           </Button>
@@ -593,7 +636,8 @@ export const Model: React.FC<ModelProps> = ({
         >
           <LocalModels
             models={localModels}
-            selectedId={localSelectedId}
+            found={found}
+            selectedKey={localSelectedKey}
             onSelect={setLocalPick}
             onChooseFile={() => void chooseFile()}
             choosing={choosing}
@@ -661,9 +705,9 @@ export const Model: React.FC<ModelProps> = ({
                   aria-hidden="true"
                 />
                 <span className="truncate">
-                  {localModels.length
+                  {localCount
                     ? t("onboarding.model.local.openCount", {
-                        count: localModels.length,
+                        count: localCount,
                       })
                     : t("onboarding.model.local.open")}
                 </span>
